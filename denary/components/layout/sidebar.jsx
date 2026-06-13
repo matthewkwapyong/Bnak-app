@@ -12,6 +12,9 @@ import {
   Users,
   BarChart3,
   LogOut,
+  Building,
+  ArrowUpCircle,
+  ArrowDownCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiFetch } from "@/lib/api";
@@ -46,13 +49,39 @@ const adminNavItems = [
   { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
 ];
 
+const superadminNavItems = [
+  { name: "Overview", href: "/superadmin/analytics", icon: LayoutDashboard },
+  { name: "Branches", href: "/superadmin/branches", icon: Building },
+  { name: "Managers", href: "/superadmin/managers", icon: Users },
+  { name: "Analytics", href: "/superadmin/analytics", icon: BarChart3 },
+];
+
+const managerNavItems = [
+  { name: "Dashboard", href: "/manager/dashboard", icon: LayoutDashboard },
+  { name: "Staff", href: "/manager/staff", icon: Users },
+  { name: "Clients", href: "/manager/clients", icon: Users },
+  { name: "Requests", href: "/manager/requests", icon: FileText },
+  { name: "Analytics", href: "/manager/analytics", icon: BarChart3 },
+];
+
+const staffNavItems = [
+  { name: "Dashboard", href: "/staff/dashboard", icon: LayoutDashboard },
+  { name: "Clients", href: "/staff/clients", icon: Users },
+  { name: "Deposit", href: "/staff/deposit", icon: ArrowUpCircle },
+  { name: "Withdraw", href: "/staff/withdraw", icon: ArrowDownCircle },
+];
+
 export function AppSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const user = useUserStore((state) => state.user);
   const clearUserData = useUserStore((state) => state.clearUserData);
 
-  const navItemsToUse = user?.role === "admin" ? adminNavItems : mainNavItems;
+  let navItemsToUse = mainNavItems;
+  if (user?.role === "admin") navItemsToUse = adminNavItems;
+  if (user?.role === "superadmin") navItemsToUse = superadminNavItems;
+  if (user?.role === "manager") navItemsToUse = managerNavItems;
+  if (user?.role === "staff") navItemsToUse = staffNavItems;
 
   const handleSignout = async () => {
     try {
@@ -88,7 +117,6 @@ export function AppSidebar() {
                 return (
                   <SidebarMenuItem key={item.name}>
                     <SidebarMenuButton
-                      asChild
                       isActive={isActive}
                       className={cn(
                         "h-11 text-[14px] font-sans transition-all duration-200 rounded-[10px] w-full flex items-center px-4 py-2.5",

@@ -8,6 +8,9 @@ const schemas = {
     name:     Joi.string().min(2).max(100).required(),
     email:    Joi.string().email().required(),
     password: Joi.string().min(8).max(64).required(),
+    branchId: Joi.string().required().messages({
+      'any.required': 'Please select a branch'
+    }),
   }),
 
   login: Joi.object({

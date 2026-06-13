@@ -128,10 +128,20 @@ async function getAllRequests(req, res, next) {
       JOIN users_additional ua on u.id = ua.user_id
     `
         const params = {}
+        const conditions = []
 
         if (status && ['pending', 'approved', 'rejected'].includes(status)) {
-            sql += ` WHERE ar.status = :status`
+            conditions.push(`ar.status = :status`)
             params.status = status
+        }
+
+        if (['manager', 'staff'].includes(req.user.role)) {
+            conditions.push(`u.branch_id = :branchId`)
+            params.branchId = req.user.branchId
+        }
+
+        if (conditions.length > 0) {
+            sql += ` WHERE ` + conditions.join(' AND ')
         }
 
         sql += ` ORDER BY ar.created_at DESC`

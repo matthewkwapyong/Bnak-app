@@ -27,7 +27,6 @@ export default function LoginPage() {
       router.push("/dashboard");
     }
   }
-da
   return (
     <main className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-6 relative">
       <div className="w-full max-w-[440px] relative z-10">

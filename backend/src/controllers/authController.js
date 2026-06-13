@@ -11,8 +11,9 @@ async function register(req, res, next) {
     let connection;
 
     try {
-        let { email, password, firstName, lastName, phoneNumber, address, bvn, dob } = req.body
-        if (!email || !password || !firstName || !lastName || !phoneNumber || !address || !bvn || !dob) {
+        let { email, password, firstName, lastName, phoneNumber, address, bvn, dob, branchId } = req.body
+        console.log(req.body)
+        if (!email || !password || !firstName || !lastName || !phoneNumber || !address || !bvn || !dob || !branchId) {
             return res.status(400).json({ success: false, message: 'All fields are required' })
         }
 
@@ -28,6 +29,15 @@ async function register(req, res, next) {
         }
 
         connection = await oracledb.getConnection();
+        
+        const branchCheck = await connection.execute(
+            `SELECT id FROM branches WHERE id = :branchId AND is_active = 1`,
+            { branchId }
+        );
+        if (branchCheck.rows.length === 0) {
+            return res.status(400).json({ success: false, message: 'Invalid branch selected' });
+        }
+
         const existing = await connection.execute(
             `SELECT u.id FROM users u 
                 LEFT JOIN users_additional ua ON u.id = ua.user_id 
@@ -44,10 +54,9 @@ async function register(req, res, next) {
 
         const passwordHash = await User.hashPassword(password)
 
-        const result =
-            await connection.execute(
-                `INSERT INTO users (first_name, last_name, email, password_hash, role)
-                VALUES (:first_name, :last_name, :email, :passwordHash, 'user') 
+        const result = await connection.execute(
+                `INSERT INTO users (first_name, last_name, email, password_hash, role, branch_id)
+                VALUES (:first_name, :last_name, :email, :passwordHash, 'user', :branchId) 
                 RETURNING id INTO :id
                 `,
                 {
@@ -55,6 +64,7 @@ async function register(req, res, next) {
                     last_name: lastName,
                     email: email,
                     passwordHash: passwordHash,
+                    branchId: branchId,
                     id: { type: oracledb.STRING, dir: oracledb.BIND_OUT }
                 }
             )
@@ -71,7 +81,7 @@ async function register(req, res, next) {
             }
         )
         let refreshToken = await issue_refresh_token(user_id, connection)
-        let accessToken = generateAccessToken(user_id)
+        let accessToken = generateAccessToken(user_id, 'user', branchId)
 
         // // 5. publish audit event to Kafka
         // await publishAuditEvent({
@@ -114,7 +124,7 @@ async function login(req, res, next) {
 
         // 2. fetch user from DB
         const result = await connection.execute(
-            `SELECT id, first_name, last_name, email, password_hash, role, is_active
+            `SELECT users.id, first_name, last_name, email, password_hash, role, is_active, branch_id
             FROM users 
             LEFT JOIN users_additional on users.id = users_additional.user_id
             WHERE email = :email`,
@@ -152,7 +162,7 @@ async function login(req, res, next) {
 
         console.log("hello worldakdj")
         let refreshToken = await issue_refresh_token(user.id,connection)
-        let accessToken = generateAccessToken(user.id)
+        let accessToken = generateAccessToken(user.id, user.role, row.BRANCH_ID)
         
         console.log("hello worldakdj")
 
@@ -171,7 +181,7 @@ async function login(req, res, next) {
             success: true,
             tokens: {
                 accessToken,
-                refreshToken:refreshToken.token,
+                refreshToken:refreshToken,
             },
             user: user.toJSON(),
         })
@@ -245,8 +255,15 @@ async function refresh(req, res) {
                 user_id: sub
             }
         )
+        let userResult = await connection.execute(
+            `SELECT role, branch_id FROM users WHERE id = :user_id`,
+            { user_id: sub }
+        );
+        let role = userResult.rows[0]?.ROLE || 'user';
+        let branchId = userResult.rows[0]?.BRANCH_ID || null;
+
         let refreshToken = await issue_refresh_token(sub)
-        let accessToken = generateAccessToken(sub)
+        let accessToken = generateAccessToken(sub, role, branchId)
 
         await connection.commit();
 
