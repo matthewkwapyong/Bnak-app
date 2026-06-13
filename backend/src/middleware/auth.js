@@ -23,8 +23,8 @@ function validateToken(req, res, next) {
     });
 }
 
-function generateAccessToken(user_id) {
-    return jwt.sign({ sub: user_id }, process.env.JWT_SECRET, { expiresIn: "5m" });
+function generateAccessToken(user_id, role, branchId) {
+    return jwt.sign({ sub: user_id, role, branchId }, process.env.JWT_SECRET, { expiresIn: "10h" });
 }
 
 async function issue_refresh_token(user_id, connection) {
@@ -47,6 +47,7 @@ async function issue_refresh_token(user_id, connection) {
         }
     } catch (error) {
         console.error(error)
+        throw error
     }
 }
 function generateRefreshToken(user_id, jti) {

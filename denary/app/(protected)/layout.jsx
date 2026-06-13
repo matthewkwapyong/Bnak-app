@@ -15,8 +15,21 @@ import { Bell } from "lucide-react";
 export default function ProtectedLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isLoading, setUserData, setAccounts, setTransactions } =
-    useUserStore();
+  const { isLoading, setUserData, setAccounts, setTransactions } = useUserStore();
+  const user = useUserStore((state) => state.user);
+
+  useEffect(() => {
+    if (!user) return;
+    if (pathname.startsWith("/superadmin") && user.role !== "superadmin") {
+      router.replace("/dashboard");
+    } else if (pathname.startsWith("/manager") && user.role !== "manager") {
+      router.replace("/dashboard");
+    } else if (pathname.startsWith("/staff") && user.role !== "staff") {
+      router.replace("/dashboard");
+    } else if (pathname.startsWith("/admin") && user.role !== "admin" && user.role !== "superadmin") {
+      router.replace("/dashboard");
+    }
+  }, [pathname, user, router]);
 
   useEffect(() => {
     async function fetchData() {
@@ -29,6 +42,7 @@ export default function ProtectedLayout({ children }) {
         if (userRes.ok) {
           const userJson = await userRes.json();
           if (userJson.success) {
+            console.log(userJson)
             setUserData(userJson.data);
           } else {
             router.push("/login");
@@ -88,10 +102,26 @@ export default function ProtectedLayout({ children }) {
     if (pathname.startsWith("/admin/transactions")) return "Transactions";
     if (pathname.startsWith("/admin/analytics")) return "Analytics";
 
+    // Superadmin
+    if (pathname.startsWith("/superadmin/branches")) return "Branch Registry";
+    if (pathname.startsWith("/superadmin/managers")) return "Managers Registry";
+    if (pathname.startsWith("/superadmin/analytics")) return "System Analytics";
+
+    // Manager
+    if (pathname.startsWith("/manager/dashboard")) return "Branch Overview";
+    if (pathname.startsWith("/manager/staff")) return "Branch Staff";
+    if (pathname.startsWith("/manager/clients")) return "Branch Clients";
+    if (pathname.startsWith("/manager/requests")) return "Account Requests";
+    if (pathname.startsWith("/manager/analytics")) return "Branch Analytics";
+
+    // Staff
+    if (pathname.startsWith("/staff/dashboard")) return "Staff Overview";
+    if (pathname.startsWith("/staff/clients")) return "Clients";
+    if (pathname.startsWith("/staff/deposit")) return "Deposit";
+    if (pathname.startsWith("/staff/withdraw")) return "Withdrawal";
+
     return "Denary";
   };
-
-  const user = useUserStore((state) => state.user);
 
   // loading state designed in premium black/emerald
   if (isLoading) {

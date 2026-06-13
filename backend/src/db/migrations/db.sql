@@ -1,10 +1,17 @@
+CREATE TABLE branches (
+  id         VARCHAR2(36)   DEFAULT SYS_GUID() PRIMARY KEY,
+  name       VARCHAR2(100)  NOT NULL,
+  address    VARCHAR2(255)  NOT NULL,
+  is_active  NUMBER(1)      DEFAULT 1 CHECK (is_active IN (0, 1)),
+  created_at TIMESTAMP      DEFAULT SYSTIMESTAMP
+);
 CREATE TABLE users (
   id            VARCHAR2(36)  DEFAULT SYS_GUID() PRIMARY KEY,
   first_name    VARCHAR2(100) NOT NULL,
   last_name     VARCHAR2(100) NOT NULL,
   email         VARCHAR2(150) NOT NULL UNIQUE,
   password_hash CLOB          NOT NULL,
-  role          VARCHAR2(10)  DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+  role          VARCHAR2(10)  DEFAULT 'user'   CHECK (role IN ('user', 'staff', 'manager', 'superadmin')),
   is_active     NUMBER(1)     DEFAULT 1 CHECK (is_active IN (0, 1)),
   transaction_pin VARCHAR2(20),
   created_at    TIMESTAMP     DEFAULT SYSTIMESTAMP,
@@ -14,25 +21,18 @@ CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_branch_id ON users(branch_id);
 CREATE INDEX idx_users_role ON users(role);
 
-CREATE TABLE users_additional{
+CREATE TABLE users_additional(
   user_id        VARCHAR2(36)  NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   bvn            VARCHAR2(11)  NOT NULL,
   address        VARCHAR2(100) NOT NULL,
   phone_number   VARCHAR2(15)  NOT NULL,
-  date_of_birth  DATE          NOT NULL,
-}
+  date_of_birth  DATE          NOT NULL
+)
 
 CREATE INDEX idx_users_additional_user_id ON users_additional(user_id);
 
-CREATE TABLE branches (
-  id         VARCHAR2(36)   DEFAULT SYS_GUID() PRIMARY KEY,
-  name       VARCHAR2(100)  NOT NULL,
-  address    VARCHAR2(255)  NOT NULL,
-  created_at TIMESTAMP      DEFAULT SYSTIMESTAMP
-);
 
-ALTER TABLE users MODIFY role VARCHAR2(12)
-  CHECK (role IN ('user', 'staff', 'manager', 'superadmin'));
+
 
 
 
@@ -90,17 +90,16 @@ CREATE INDEX idx_transactions_timestamp ON transactions(timestamp);
 -- ALTER TABLE SYSTEM.transactions
 -- add description VARCHAR2(100)
 
-
 CREATE TABLE sessions (
   id         VARCHAR2(36)  DEFAULT SYS_GUID() PRIMARY KEY,
   user_id    VARCHAR2(36)  NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   token      CLOB          NOT NULL,
-  revoked    BOOLEAN       NOT NULL DEFAULT FALSE,
+  revoked    NUMBER(1)     DEFAULT 0 NOT NULL CHECK (revoked IN (0, 1)),
   expires_at TIMESTAMP     NOT NULL,
   created_at TIMESTAMP     DEFAULT SYSTIMESTAMP
 );
-CREATE INDEX idx_sessions_user_id      ON sessions(user_id);
 
+CREATE INDEX idx_sessions_user_id ON sessions(user_id);
 
 CREATE TABLE audit_log (
   id         VARCHAR2(36)  DEFAULT SYS_GUID() PRIMARY KEY,
@@ -221,5 +220,5 @@ CREATE INDEX idx_audit_timestamp   ON audit_log(timestamp);
 -- ─── SESSIONS INDEXES ─────────────────────────────────────────────────────────
 
 -- token lookup on every authenticated request
-CREATE INDEX idx_sessions_token    ON sessions(token);
+-- CREATE INDEX idx_sessions_token    ON sessions(token);
 CREATE INDEX idx_sessions_user     ON sessions(user_id);

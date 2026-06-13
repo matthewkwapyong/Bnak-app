@@ -56,7 +56,10 @@ app.use('/api/accounts', accountRoutes)
 app.use('/api/transaction', transactionRoutes)
 app.use('/api/pin', pinRoutes)
 app.use('/api/audit', require('./routes/audit'))
-
+app.use('/api/superadmin', require('./routes/superadmin'))
+app.use('/api/manager', require('./routes/manager'))
+app.use('/api/staff', require('./routes/staff'))
+app.use('/api/branches', require('./routes/branches'))
 
 // app.use("/api/account", accountRoutes)
 // app.use("/api/transaction", transactionRoutes)

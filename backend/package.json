@@ -9,7 +9,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "node --watch src/app.js",
-    "start": "node src/app.js"
+    "start": "node src/app.js",
+    "seed": "node src/db/seed.js"
   },
   "dependencies": {
     "@paralleldrive/cuid2": "^3.3.0",

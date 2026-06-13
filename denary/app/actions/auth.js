@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { apiFetch } from "@/lib/api";
 
 export async function registerUser(formData) {
+  console.log(formData)
   // Extract data from FormData
   const email = formData.get("email");
   const password = formData.get("password");
@@ -13,6 +14,7 @@ export async function registerUser(formData) {
   const address = formData.get("address");
   const bvn = formData.get("bvn");
   const dob = formData.get("dob");
+  const branchId = formData.get("branchId");
   console.log(formData);
 
   const payload = {
@@ -24,6 +26,7 @@ export async function registerUser(formData) {
     address,
     bvn,
     dob,
+    branchId
   };
 
   try {
@@ -51,7 +54,7 @@ export async function registerUser(formData) {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         path: "/",
-        maxAge: 5 * 60, // 5 minutes
+        maxAge: 60*60*10, // 10h 
       });
     }
     if (refreshToken) {
